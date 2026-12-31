@@ -1692,5 +1692,11 @@
   "scenarioRecDeficitTitle": "Alta probabilidad de déficit el próximo mes",
   "scenarioRecDeficitReason": "La probabilidad de déficit es del {pct}%.",
   "scenarioRecDeficitAction": "Revisa las transacciones por categoría y aplica reducciones específicas.",
-  "scenarioEstimatedImpact": "Impacto estimado: {amount}"
+  "scenarioEstimatedImpact": "Impacto estimado: {amount}",
+  "settingsDeleteAccount": "Eliminar cuenta",
+  "settingsDeleteAccountTitle": "¿Eliminar tu cuenta?",
+  "settingsDeleteAccountMessage": "Esto elimina de forma permanente tu cuenta de SmartSpend y todos sus datos, en nuestros servidores y en este dispositivo. No se puede deshacer.",
+  "settingsDeleteAccountConfirm": "Eliminar definitivamente",
+  "settingsAccountDeleted": "Tu cuenta ha sido eliminada.",
+  "settingsDeleteAccountFailed": "No se pudo eliminar tu cuenta en este momento. Revisa tu conexión e inténtalo de nuevo."
 }

@@ -66,3 +66,11 @@ class UserRepository:
         self.db.commit()
         self.db.refresh(user)
         return user
+
+    def delete(self, user: User) -> None:
+        """Hard-deletes the user row. Every user-owned table (auth_sessions,
+        transactions, budgets, savings_goals, subscriptions, notifications)
+        has ON DELETE CASCADE on its users FK, and audit_logs uses ON DELETE
+        SET NULL, so this single delete removes all of the user's data.
+        Caller commits."""
+        self.db.delete(user)

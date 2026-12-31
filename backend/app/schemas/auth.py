@@ -30,6 +30,14 @@ class AuthUserOut(BaseModel):
     is_verified: bool
 
 
+class DeleteAccountRequest(BaseModel):
+    """Explicit confirmation for irreversible account deletion. The client
+    must send the literal string "DELETE" so a stray/replayed request with
+    an empty body can never wipe an account."""
+
+    confirmation: Literal["DELETE"]
+
+
 class UpdateProfileRequest(BaseModel):
     first_name: str | None = Field(default=None, min_length=1, max_length=120)
     last_name: str | None = Field(default=None, min_length=1, max_length=120)

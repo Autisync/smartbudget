@@ -1973,5 +1973,11 @@
         "type": "String"
       }
     }
-  }
+  },
+  "settingsDeleteAccount": "Delete account",
+  "settingsDeleteAccountTitle": "Delete your account?",
+  "settingsDeleteAccountMessage": "This permanently deletes your SmartSpend account and all of its data, on our servers and on this device. This can't be undone.",
+  "settingsDeleteAccountConfirm": "Delete permanently",
+  "settingsAccountDeleted": "Your account has been deleted.",
+  "settingsDeleteAccountFailed": "Unable to delete your account right now. Check your connection and try again."
 }

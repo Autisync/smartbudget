@@ -3469,4 +3469,22 @@ class AppLocalizationsDe extends AppLocalizations {
   String scenarioEstimatedImpact(String amount) {
     return 'Geschätzte Auswirkung: $amount';
   }
+
+  @override
+  String get settingsDeleteAccount => 'Konto löschen';
+
+  @override
+  String get settingsDeleteAccountTitle => 'Konto löschen?';
+
+  @override
+  String get settingsDeleteAccountMessage => 'Dadurch werden dein SmartSpend-Konto und alle zugehörigen Daten dauerhaft gelöscht – auf unseren Servern und auf diesem Gerät. Dies kann nicht rückgängig gemacht werden.';
+
+  @override
+  String get settingsDeleteAccountConfirm => 'Endgültig löschen';
+
+  @override
+  String get settingsAccountDeleted => 'Dein Konto wurde gelöscht.';
+
+  @override
+  String get settingsDeleteAccountFailed => 'Dein Konto kann gerade nicht gelöscht werden. Prüfe deine Verbindung und versuche es erneut.';
 }

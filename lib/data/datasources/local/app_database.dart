@@ -124,6 +124,19 @@ WHERE original_currency IS NULL
     return DatabaseCipher.openEncryptedDatabase();
   }
 
+  /// Permanently erases every row of the user's on-device data (transactions,
+  /// accounts, budgets, savings goals, subscriptions, devices, auth logs,
+  /// security settings) in one transaction. Used when the user deletes their
+  /// account so no financial data survives locally after the server copy is
+  /// gone. The schema is kept, so the app can be used again straight away.
+  Future<void> deleteAllLocalData() async {
+    await transaction(() async {
+      for (final table in allTables) {
+        await delete(table).go();
+      }
+    });
+  }
+
   // Transaction Queries
   //
   // P3.6: [limit]/[offset] are optional and default to unbounded — every

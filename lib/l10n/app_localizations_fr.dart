@@ -3469,4 +3469,22 @@ class AppLocalizationsFr extends AppLocalizations {
   String scenarioEstimatedImpact(String amount) {
     return 'Impact estimé : $amount';
   }
+
+  @override
+  String get settingsDeleteAccount => 'Supprimer le compte';
+
+  @override
+  String get settingsDeleteAccountTitle => 'Supprimer votre compte ?';
+
+  @override
+  String get settingsDeleteAccountMessage => 'Votre compte SmartSpend et toutes ses données seront définitivement supprimés, sur nos serveurs et sur cet appareil. Cette action est irréversible.';
+
+  @override
+  String get settingsDeleteAccountConfirm => 'Supprimer définitivement';
+
+  @override
+  String get settingsAccountDeleted => 'Votre compte a été supprimé.';
+
+  @override
+  String get settingsDeleteAccountFailed => 'Impossible de supprimer votre compte pour le moment. Vérifiez votre connexion et réessayez.';
 }

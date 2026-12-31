@@ -93,12 +93,15 @@ class SessionController extends StateNotifier<SessionState> {
     required AuthRepository repository,
     required BiometricAuthService biometricAuthService,
     required SecurityService securityService,
+    Future<void> Function()? wipeLocalData,
   })  : _repository = repository,
         _biometricAuthService = biometricAuthService,
         _securityService = securityService,
+        _wipeLocalData = wipeLocalData,
         super(SessionState.initial);
 
   final AuthRepository _repository;
+  final Future<void> Function()? _wipeLocalData;
   final BiometricAuthService _biometricAuthService;
   final SecurityService _securityService;
 
@@ -564,6 +567,47 @@ class SessionController extends StateNotifier<SessionState> {
     );
   }
 
+  /// Permanently deletes the account (server first, then all local data) and
+  /// signs out. Returns false — leaving the session and local data untouched —
+  /// if the server deletion fails, with [SessionState.errorMessage] set.
+  Future<bool> deleteAccount() async {
+    state = state.copyWith(errorMessage: null);
+    try {
+      await _repository.deleteAccount();
+    } on DioException catch (e) {
+      state = state.copyWith(
+        errorMessage: _errorMessageFromDio(
+          e,
+          fallback: 'Unable to delete your account right now.',
+        ),
+      );
+      return false;
+    } catch (e) {
+      state = state.copyWith(
+        errorMessage: AppErrorMapper.from(
+          e,
+          fallback: 'Unable to delete your account right now.',
+        ),
+      );
+      return false;
+    }
+    // The server copy is gone; a local wipe failure must not leave the user
+    // signed in to an account that no longer exists.
+    try {
+      await _wipeLocalData?.call();
+    } catch (_) {}
+    try {
+      await _biometricAuthService.setBiometricEnabled(false);
+    } catch (_) {}
+    ErrorMonitor.clearUser();
+    state = const SessionState(
+      initializing: false,
+      authenticated: false,
+      localUnlockRequired: false,
+    );
+    return true;
+  }
+
   void markUnlockedLocally() {
     if (!state.authenticated) return;
     state = state.copyWith(localUnlockRequired: false, errorMessage: null);
@@ -606,6 +650,7 @@ final sessionControllerProvider =
     repository: repository,
     biometricAuthService: biometricService,
     securityService: securityService,
+    wipeLocalData: () => ref.read(databaseProvider).deleteAllLocalData(),
   );
 
   final apiClient = ref.watch(authApiClientProvider);

@@ -38,6 +38,11 @@ abstract class AuthRepository {
   Future<AuthUser> me();
   Future<AuthUser> updateProfile({String? firstName, String? lastName});
 
+  /// Permanently deletes the account on the server, then clears the locally
+  /// stored tokens and cached user. Throws if the server call fails, in which
+  /// case nothing local is cleared.
+  Future<void> deleteAccount();
+
   /// Last-known user persisted locally, for offline session restore. Null if
   /// the user has never been cached or was cleared on logout.
   ///

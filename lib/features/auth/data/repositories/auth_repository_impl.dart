@@ -129,6 +129,12 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<void> deleteAccount() async {
+    await _remoteClient.deleteAccount();
+    await _storage.clearTokens();
+  }
+
+  @override
   Future<AuthUser?> readCachedUser() => _storage.readUser();
 
   @override

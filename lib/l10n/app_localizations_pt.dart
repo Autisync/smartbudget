@@ -3469,4 +3469,22 @@ class AppLocalizationsPt extends AppLocalizations {
   String scenarioEstimatedImpact(String amount) {
     return 'Impacto estimado: $amount';
   }
+
+  @override
+  String get settingsDeleteAccount => 'Excluir conta';
+
+  @override
+  String get settingsDeleteAccountTitle => 'Excluir sua conta?';
+
+  @override
+  String get settingsDeleteAccountMessage => 'Isso exclui permanentemente sua conta SmartSpend e todos os seus dados, em nossos servidores e neste dispositivo. Essa ação não pode ser desfeita.';
+
+  @override
+  String get settingsDeleteAccountConfirm => 'Excluir permanentemente';
+
+  @override
+  String get settingsAccountDeleted => 'Sua conta foi excluída.';
+
+  @override
+  String get settingsDeleteAccountFailed => 'Não foi possível excluir sua conta agora. Verifique sua conexão e tente novamente.';
 }

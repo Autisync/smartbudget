@@ -1692,5 +1692,11 @@
   "scenarioRecDeficitTitle": "Alta probabilidade de déficit no próximo mês",
   "scenarioRecDeficitReason": "A probabilidade de déficit é de {pct}%.",
   "scenarioRecDeficitAction": "Revise as transações por categoria e aplique reduções específicas.",
-  "scenarioEstimatedImpact": "Impacto estimado: {amount}"
+  "scenarioEstimatedImpact": "Impacto estimado: {amount}",
+  "settingsDeleteAccount": "Excluir conta",
+  "settingsDeleteAccountTitle": "Excluir sua conta?",
+  "settingsDeleteAccountMessage": "Isso exclui permanentemente sua conta SmartSpend e todos os seus dados, em nossos servidores e neste dispositivo. Essa ação não pode ser desfeita.",
+  "settingsDeleteAccountConfirm": "Excluir permanentemente",
+  "settingsAccountDeleted": "Sua conta foi excluída.",
+  "settingsDeleteAccountFailed": "Não foi possível excluir sua conta agora. Verifique sua conexão e tente novamente."
 }

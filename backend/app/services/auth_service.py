@@ -339,6 +339,25 @@ class AuthService:
             user, first_name=first_name, last_name=last_name
         )
 
+    def delete_account(self, *, user, request_ip: str | None = None) -> None:
+        """App Store guideline 5.1.1(v) / Google Play account-deletion policy:
+        permanently deletes the account and all of its data. Revokes every
+        session first (belt-and-braces: the cascade removes them anyway), then
+        deletes the user row in the same transaction as the audit entry. The
+        audit row keeps only the now-meaningless user UUID — no email/name —
+        and its actor FK is nulled by ON DELETE SET NULL."""
+        user_id = str(user.id)
+        self.sessions.revoke_all_for_user(user_id)
+        self._audit(
+            action="auth.account_deleted",
+            actor_user_id=None,
+            resource_id=user_id,
+            ip_address=request_ip,
+            metadata={"apple_linked": bool(user.apple_sub)},
+        )
+        self.users.delete(user)
+        self.db.commit()
+
     def forgot_password(self, *, email: str, request_ip: str | None = None) -> None:
         user = self.users.get_by_email(email)
         if user is None:

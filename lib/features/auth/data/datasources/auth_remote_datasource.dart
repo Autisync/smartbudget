@@ -328,6 +328,16 @@ class AuthApiClient {
     await _dio.post<void>('/api/v1/auth/resend-verification');
   }
 
+  /// Permanently deletes the signed-in account and all server-side data
+  /// (App Store 5.1.1(v)). The literal "DELETE" confirmation is required by
+  /// the API so an accidental empty request can never wipe an account.
+  Future<void> deleteAccount() async {
+    await _dio.delete<void>(
+      '/api/v1/auth/me',
+      data: const {'confirmation': 'DELETE'},
+    );
+  }
+
   Future<AuthUserModel> updateProfile({
     String? firstName,
     String? lastName,

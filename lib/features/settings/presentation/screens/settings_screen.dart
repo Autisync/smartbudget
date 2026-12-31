@@ -11,7 +11,6 @@ import 'package:smartbudget/core/providers/core_providers.dart';
 import 'package:smartbudget/core/services/currency_service.dart';
 import 'package:smartbudget/core/services/locale_service.dart';
 import 'package:smartbudget/core/services/notification_service.dart';
-import 'package:smartbudget/core/theme/app_colors.dart';
 import 'package:smartbudget/core/theme/app_surfaces.dart';
 import 'package:smartbudget/core/widgets/page_header.dart';
 import 'package:smartbudget/features/balance_sheet/presentation/screens/recurring_balance_sheet_screen.dart';
@@ -204,6 +203,53 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         isVerified: isVerified,
       ),
     );
+  }
+
+  /// App Store 5.1.1(v): in-app account deletion. Confirms, deletes the
+  /// account on the server, wipes local data and returns to sign-in.
+  Future<void> _confirmAndDeleteAccount() async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final colors = Theme.of(dialogContext).colorScheme;
+        return AlertDialog(
+          title: Text(l10n.settingsDeleteAccountTitle),
+          content: Text(l10n.settingsDeleteAccountMessage),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              key: const Key('settings-delete-account-confirm'),
+              style: FilledButton.styleFrom(
+                backgroundColor: colors.error,
+                foregroundColor: colors.onError,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.settingsDeleteAccountConfirm),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !mounted) return;
+
+    final router = GoRouter.of(context);
+    final ok =
+        await ref.read(sessionControllerProvider.notifier).deleteAccount();
+    if (!mounted) return;
+    if (ok) {
+      AppFeedbackService.showSuccess(context, l10n.settingsAccountDeleted);
+      router.go('/login');
+    } else {
+      AppFeedbackService.showError(
+        context,
+        ref.read(sessionControllerProvider).errorMessage ??
+            l10n.settingsDeleteAccountFailed,
+      );
+    }
   }
 
   @override
@@ -437,38 +483,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             const SizedBox(height: 14),
             const _SectionDivider(),
-            const SizedBox(height: 22),
-            Text(
-              l10n.settingsExploreFeatures,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 12),
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _FeatureCard(
-                      icon: Icons.credit_card_off_outlined,
-                      title: l10n.settingsFeatureDebtManagement,
-                      subtitle: l10n.settingsFeatureDebtManagementDesc,
-                      tag: l10n.commonComingSoon,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _FeatureCard(
-                      icon: Icons.auto_awesome_mosaic_rounded,
-                      title: l10n.settingsFeatureAiCoach,
-                      subtitle: l10n.settingsFeatureAiCoachDesc,
-                      tag: l10n.commonComingSoon,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            const _SectionDivider(),
             const SizedBox(height: 26),
             Text(
               l10n.settingsOthers,
@@ -486,17 +500,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     tileVerticalPadding: 12,
                     showChevron: true,
                     onTap: () => context.push('/accounts'),
-                  ),
-                  _MoreActionTile(
-                    icon: Icons.people_alt_outlined,
-                    title: l10n.settingsTellFriend,
-                    tileVerticalPadding: 12,
-                    onTap: () {
-                      AppFeedbackService.showInfo(
-                        context,
-                        l10n.settingsReferralComingSoon,
-                      );
-                    },
                   ),
                   _MoreActionTile(
                     icon: Icons.mail_outline,
@@ -794,6 +797,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     label: Text(l10n.settingsSignOut),
                   ),
                 ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                  child: TextButton.icon(
+                    key: const Key('settings-delete-account'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: colorScheme.error,
+                      minimumSize: const Size(double.infinity, 48),
+                    ),
+                    onPressed: _confirmAndDeleteAccount,
+                    icon: const Icon(Icons.delete_forever_outlined),
+                    label: Text(l10n.settingsDeleteAccount),
+                  ),
+                ),
               ],
             ),
           ],
@@ -906,98 +922,6 @@ class _IncludedItem extends StatelessWidget {
               label,
               style: Theme.of(context).textTheme.titleLarge,
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FeatureCard extends StatelessWidget {
-  const _FeatureCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    this.tag,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String? tag;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: AppSurfaces.elevated(context, radius: 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 58,
-                height: 58,
-                decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainer,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(icon, color: colorScheme.primary, size: 28),
-              ),
-              if (tag != null) ...[
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.statusTint(
-                              colorScheme.brightness, AppStatus.warning),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          tag!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelMedium
-                              ?.copyWith(
-                                color: AppColors.statusFor(
-                                    colorScheme.brightness, AppStatus.warning),
-                                fontWeight: FontWeight.w700,
-                              ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 18),
-          Text(
-            title,
-            style: Theme.of(context)
-                .textTheme
-                .titleLarge
-                ?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            subtitle,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
           ),
         ],
       ),

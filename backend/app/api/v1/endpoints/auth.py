@@ -1,16 +1,15 @@
 import jwt
 from fastapi import APIRouter, Depends, Request
-from redis import Redis
 from sqlalchemy.orm import Session
 
 from app.api.deps import current_user, db_session
 from app.core import errors
-from app.core.config import settings
 from app.core.redis import get_redis
 from app.core.security import decode_token
 from app.schemas.auth import (
     AuthResponse,
     AuthUserOut,
+    DeleteAccountRequest,
     ForgotPasswordRequest,
     LoginRequest,
     LogoutRequest,
@@ -156,9 +155,9 @@ def reset_password(
     except jwt.PyJWTError:
         raise errors.bad_request("Invalid token")
 
-    ip_key = request.client.host if request.client else None
+    audit_ip = request.client.host if request.client else None
     AuthService(db).reset_password(
-        token_payload=token_payload, new_password=payload.new_password, request_ip=ip_key,
+        token_payload=token_payload, new_password=payload.new_password, request_ip=audit_ip,
     )
     return MessageResponse(message="Password updated")
 
@@ -183,8 +182,8 @@ def verify_email(
     except jwt.PyJWTError:
         raise errors.bad_request("Invalid token")
 
-    ip_key = request.client.host if request.client else None
-    AuthService(db).verify_email(token_payload=token_payload, request_ip=ip_key)
+    audit_ip = request.client.host if request.client else None
+    AuthService(db).verify_email(token_payload=token_payload, request_ip=audit_ip)
     return MessageResponse(message="Email verified")
 
 
@@ -238,3 +237,19 @@ def update_me(
         first_name=payload.first_name,
         last_name=payload.last_name,
     )
+
+
+@router.delete("/me", response_model=MessageResponse)
+def delete_me(
+    payload: DeleteAccountRequest,
+    request: Request,
+    user=Depends(current_user),
+    db: Session = Depends(db_session),
+):
+    """Permanently deletes the signed-in user's account and all server-side
+    data (App Store 5.1.1(v), Google Play account deletion)."""
+    if user is None:
+        raise errors.unauthorized("Not authenticated")
+    audit_ip = request.client.host if request.client else None
+    AuthService(db).delete_account(user=user, request_ip=audit_ip)
+    return MessageResponse(message="Account deleted")
