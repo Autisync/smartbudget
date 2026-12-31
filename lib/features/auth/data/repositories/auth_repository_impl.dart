@@ -129,8 +129,10 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<void> deleteAccount() async {
-    await _remoteClient.deleteAccount();
+  Future<void> deleteAccount({String? appleAuthorizationCode}) async {
+    await _remoteClient.deleteAccount(
+      appleAuthorizationCode: appleAuthorizationCode,
+    );
     await _storage.clearTokens();
   }
 

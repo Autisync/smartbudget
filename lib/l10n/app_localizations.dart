@@ -6580,6 +6580,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unable to delete your account right now. Check your connection and try again.'**
   String get settingsDeleteAccountFailed;
+
+  /// No description provided for @settingsDeleteAccountAppleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Because you use Sign in with Apple, you\'ll be asked to confirm with Apple. This also removes SmartSpend\'s access to your Apple ID.'**
+  String get settingsDeleteAccountAppleNote;
+
+  /// No description provided for @settingsDeleteAccountAppleFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t confirm with Apple. Try again.'**
+  String get settingsDeleteAccountAppleFailed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

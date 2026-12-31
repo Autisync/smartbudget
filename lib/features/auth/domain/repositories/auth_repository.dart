@@ -40,8 +40,9 @@ abstract class AuthRepository {
 
   /// Permanently deletes the account on the server, then clears the locally
   /// stored tokens and cached user. Throws if the server call fails, in which
-  /// case nothing local is cleared.
-  Future<void> deleteAccount();
+  /// case nothing local is cleared. [appleAuthorizationCode] lets the server
+  /// revoke Sign in with Apple tokens.
+  Future<void> deleteAccount({String? appleAuthorizationCode});
 
   /// Last-known user persisted locally, for offline session restore. Null if
   /// the user has never been cached or was cleared on logout.

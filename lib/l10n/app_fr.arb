@@ -1698,5 +1698,7 @@
   "settingsDeleteAccountMessage": "Votre compte SmartSpend et toutes ses données seront définitivement supprimés, sur nos serveurs et sur cet appareil. Cette action est irréversible.",
   "settingsDeleteAccountConfirm": "Supprimer définitivement",
   "settingsAccountDeleted": "Votre compte a été supprimé.",
-  "settingsDeleteAccountFailed": "Impossible de supprimer votre compte pour le moment. Vérifiez votre connexion et réessayez."
+  "settingsDeleteAccountFailed": "Impossible de supprimer votre compte pour le moment. Vérifiez votre connexion et réessayez.",
+  "settingsDeleteAccountAppleNote": "Comme vous utilisez Se connecter avec Apple, il vous sera demandé de confirmer auprès d'Apple. Cela retire aussi l'accès de SmartSpend à votre identifiant Apple.",
+  "settingsDeleteAccountAppleFailed": "Impossible de confirmer avec Apple. Réessayez."
 }

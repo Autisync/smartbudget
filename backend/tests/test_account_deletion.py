@@ -85,7 +85,7 @@ def test_delete_account_removes_user_and_all_owned_rows(real_db):
     ).one()
     assert audit.actor_user_id is None
     assert audit.ip_address == "203.0.113.9"
-    assert audit.metadata_json == {"apple_linked": True}
+    assert audit.metadata_json == {"apple_linked": True, "apple_token_revoked": False}
 
 
 def test_deleted_email_can_sign_up_again(real_db):

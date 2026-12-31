@@ -28,6 +28,9 @@ class AuthUserOut(BaseModel):
     last_name: str
     is_active: bool
     is_verified: bool
+    # True when the account is linked to a Sign in with Apple identity; the
+    # app uses it to ask for Apple re-confirmation before account deletion.
+    apple_linked: bool = False
 
 
 class DeleteAccountRequest(BaseModel):
@@ -36,6 +39,11 @@ class DeleteAccountRequest(BaseModel):
     an empty body can never wipe an account."""
 
     confirmation: Literal["DELETE"]
+    # Sign in with Apple accounts: a fresh one-time authorization code from
+    # re-confirming with Apple, so the server can revoke the user's Apple
+    # tokens (App Store 5.1.1(v)). Optional so deletion still works where
+    # Apple sign-in isn't available (e.g. the same account on Android).
+    apple_authorization_code: str | None = Field(default=None, min_length=10, max_length=4096)
 
 
 class UpdateProfileRequest(BaseModel):

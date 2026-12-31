@@ -570,10 +570,12 @@ class SessionController extends StateNotifier<SessionState> {
   /// Permanently deletes the account (server first, then all local data) and
   /// signs out. Returns false — leaving the session and local data untouched —
   /// if the server deletion fails, with [SessionState.errorMessage] set.
-  Future<bool> deleteAccount() async {
+  Future<bool> deleteAccount({String? appleAuthorizationCode}) async {
     state = state.copyWith(errorMessage: null);
     try {
-      await _repository.deleteAccount();
+      await _repository.deleteAccount(
+        appleAuthorizationCode: appleAuthorizationCode,
+      );
     } on DioException catch (e) {
       state = state.copyWith(
         errorMessage: _errorMessageFromDio(

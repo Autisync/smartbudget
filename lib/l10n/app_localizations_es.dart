@@ -3487,4 +3487,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsDeleteAccountFailed => 'No se pudo eliminar tu cuenta en este momento. Revisa tu conexión e inténtalo de nuevo.';
+
+  @override
+  String get settingsDeleteAccountAppleNote => 'Como usas Iniciar sesión con Apple, se te pedirá que lo confirmes con Apple. Esto también elimina el acceso de SmartSpend a tu Apple ID.';
+
+  @override
+  String get settingsDeleteAccountAppleFailed => 'No se pudo confirmar con Apple. Inténtalo de nuevo.';
 }

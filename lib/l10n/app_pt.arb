@@ -1698,5 +1698,7 @@
   "settingsDeleteAccountMessage": "Isso exclui permanentemente sua conta SmartSpend e todos os seus dados, em nossos servidores e neste dispositivo. Essa ação não pode ser desfeita.",
   "settingsDeleteAccountConfirm": "Excluir permanentemente",
   "settingsAccountDeleted": "Sua conta foi excluída.",
-  "settingsDeleteAccountFailed": "Não foi possível excluir sua conta agora. Verifique sua conexão e tente novamente."
+  "settingsDeleteAccountFailed": "Não foi possível excluir sua conta agora. Verifique sua conexão e tente novamente.",
+  "settingsDeleteAccountAppleNote": "Como você usa Iniciar sessão com a Apple, será solicitado que confirme com a Apple. Isso também remove o acesso do SmartSpend ao seu ID Apple.",
+  "settingsDeleteAccountAppleFailed": "Não foi possível confirmar com a Apple. Tente novamente."
 }

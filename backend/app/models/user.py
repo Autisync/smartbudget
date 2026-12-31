@@ -27,3 +27,7 @@ class User(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+    @property
+    def apple_linked(self) -> bool:
+        return self.apple_sub is not None

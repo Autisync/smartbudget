@@ -60,6 +60,19 @@ class Settings(BaseSettings):
     # Android/web Apple sign-in is enabled.
     apple_oauth_audiences: str = "autisync.smartspend,autisync.smartbudget"
 
+    # Sign in with Apple token revocation on account deletion (App Store
+    # guideline 5.1.1(v)). Needs a "Sign in with Apple" key from the Apple
+    # Developer portal (Certificates, IDs & Profiles > Keys). APPLE_PRIVATE_KEY
+    # is the full .p8 PEM contents; literal "\n" sequences are accepted so it
+    # fits on one .env line. Leave empty to skip revocation (account deletion
+    # still works, with a warning logged).
+    apple_team_id: str = ""
+    apple_key_id: str = ""
+    apple_private_key: str = ""
+    # The client_id the app's authorization codes are issued for: the bundle
+    # ID of the release build.
+    apple_client_id: str = "autisync.smartspend"
+
     smtp_enabled: bool = False
     smtp_host: str = ""
     smtp_port: int = 587
@@ -142,6 +155,12 @@ class Settings(BaseSettings):
 
     def google_oauth_client_id_list(self) -> list[str]:
         return [value.strip() for value in self.google_oauth_client_ids.split(",") if value.strip()]
+
+    def apple_revocation_configured(self) -> bool:
+        return bool(self.apple_team_id and self.apple_key_id and self.apple_private_key)
+
+    def apple_private_key_pem(self) -> str:
+        return self.apple_private_key.replace("\\n", "\n").strip()
 
     def apple_oauth_audience_list(self) -> list[str]:
         return [value.strip() for value in self.apple_oauth_audiences.split(",") if value.strip()]

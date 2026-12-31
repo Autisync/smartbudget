@@ -21,6 +21,7 @@ import 'package:smartbudget/features/insights/presentation/providers/insight_pro
 import 'package:smartbudget/features/savings/presentation/providers/savings_provider.dart';
 import 'package:smartbudget/features/subscriptions/presentation/providers/subscription_provider.dart';
 import 'package:smartbudget/features/transactions/presentation/providers/transaction_provider.dart';
+import 'package:smartbudget/features/auth/data/apple_reauthenticator.dart';
 import 'package:smartbudget/features/auth/presentation/providers/session_provider.dart';
 import 'package:smartbudget/l10n/app_localizations.dart';
 
@@ -209,13 +210,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   /// account on the server, wipes local data and returns to sign-in.
   Future<void> _confirmAndDeleteAccount() async {
     final l10n = AppLocalizations.of(context)!;
+    final appleLinked =
+        ref.read(sessionControllerProvider).user?.appleLinked ?? false;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         final colors = Theme.of(dialogContext).colorScheme;
         return AlertDialog(
           title: Text(l10n.settingsDeleteAccountTitle),
-          content: Text(l10n.settingsDeleteAccountMessage),
+          content: Text(
+            appleLinked
+                ? '${l10n.settingsDeleteAccountMessage}\n\n'
+                    '${l10n.settingsDeleteAccountAppleNote}'
+                : l10n.settingsDeleteAccountMessage,
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -236,9 +244,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
     if (confirmed != true || !mounted) return;
 
+    // Sign in with Apple accounts: re-confirm with Apple so the server can
+    // revoke Apple's tokens. Backing out of Apple's sheet cancels deletion.
+    String? appleAuthorizationCode;
+    if (appleLinked) {
+      try {
+        appleAuthorizationCode =
+            await ref.read(appleReauthenticatorProvider)();
+      } on AppleReauthCancelled {
+        return;
+      } catch (_) {
+        if (!mounted) return;
+        AppFeedbackService.showError(
+          context,
+          l10n.settingsDeleteAccountAppleFailed,
+        );
+        return;
+      }
+      if (!mounted) return;
+    }
+
     final router = GoRouter.of(context);
-    final ok =
-        await ref.read(sessionControllerProvider.notifier).deleteAccount();
+    final ok = await ref
+        .read(sessionControllerProvider.notifier)
+        .deleteAccount(appleAuthorizationCode: appleAuthorizationCode);
     if (!mounted) return;
     if (ok) {
       AppFeedbackService.showSuccess(context, l10n.settingsAccountDeleted);

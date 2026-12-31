@@ -42,6 +42,12 @@ services:
       SENTRY_DSN: ${SENTRY_DSN:-}
       SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-0.0}
       HEALTH_CHECK_TOKEN: ${HEALTH_CHECK_TOKEN:-}
+      GOOGLE_OAUTH_CLIENT_IDS: ${GOOGLE_OAUTH_CLIENT_IDS:-}
+      APPLE_OAUTH_AUDIENCES: ${APPLE_OAUTH_AUDIENCES:-autisync.smartspend,autisync.smartbudget}
+      APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
+      APPLE_KEY_ID: ${APPLE_KEY_ID:-}
+      APPLE_PRIVATE_KEY: ${APPLE_PRIVATE_KEY:-}
+      APPLE_CLIENT_ID: ${APPLE_CLIENT_ID:-autisync.smartspend}
     command:
       [
         "sh",

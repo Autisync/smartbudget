@@ -165,6 +165,39 @@ giving advance notice. On drift: run steps 2–4 above, ship an update before th
 
 ---
 
+## Sign in with Apple token revocation (Required for App Store)
+
+When a Sign in with Apple user deletes their account, the app asks them to
+confirm with Apple and the backend revokes their Apple tokens through Apple's
+REST API (App Store guideline 5.1.1(v)). The backend needs a Sign in with Apple
+key for this. One-time setup:
+
+1. In the Apple Developer portal, open **Certificates, Identifiers & Profiles →
+   Keys** and click **+**.
+2. Name it (e.g. "SmartSpend SIWA"), tick **Sign in with Apple**, click
+   **Configure** and choose the primary App ID `autisync.smartspend`. Save, then
+   **Register**.
+3. Download the `.p8` file. Apple only lets you download it once. Note the
+   **Key ID** shown on the key page and your **Team ID** (`R5QP6HQ5TS`, top right
+   of the portal).
+4. On the server, add to the backend `.env` (never commit these):
+
+   ```
+   APPLE_TEAM_ID=R5QP6HQ5TS
+   APPLE_KEY_ID=<Key ID>
+   APPLE_PRIVATE_KEY=<contents of the .p8, on one line, newlines written as \n>
+   APPLE_CLIENT_ID=autisync.smartspend
+   ```
+
+   One way to produce the one-line value:
+   `awk 'NF {printf "%s\\n", $0}' AuthKey_XXXXXXXXXX.p8`
+
+5. Redeploy the backend (`docker compose up -d --build backend`).
+
+If these are unset, account deletion still works but Apple tokens are not
+revoked, and the backend logs `Apple token revocation skipped`. Keep the `.p8`
+somewhere safe (a password manager): losing it means creating a new key.
+
 ## Android App Links (assetlinks.json)
 
 The `android:autoVerify="true"` intent filter in `AndroidManifest.xml` requires a

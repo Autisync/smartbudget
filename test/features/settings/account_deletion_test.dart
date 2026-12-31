@@ -19,6 +19,9 @@ import 'package:smartbudget/core/services/biometric_auth_service.dart';
 import 'package:smartbudget/core/services/security_service.dart';
 import 'package:smartbudget/data/datasources/local/app_database.dart' as db;
 import 'package:smartbudget/data/models/tables.dart' show AccountType;
+import 'package:smartbudget/features/auth/data/apple_reauthenticator.dart';
+import 'package:smartbudget/features/auth/data/models/auth_models.dart';
+import 'package:smartbudget/features/auth/domain/entities/auth_user.dart';
 import 'package:smartbudget/features/auth/domain/repositories/auth_repository.dart';
 import 'package:smartbudget/features/auth/presentation/providers/session_provider.dart';
 import 'package:smartbudget/features/settings/presentation/screens/settings_screen.dart';
@@ -29,10 +32,12 @@ class _FakeRepo implements AuthRepository {
 
   final bool fail;
   int deleteCalls = 0;
+  String? lastAppleCode;
 
   @override
-  Future<void> deleteAccount() async {
+  Future<void> deleteAccount({String? appleAuthorizationCode}) async {
     deleteCalls++;
+    lastAppleCode = appleAuthorizationCode;
     if (fail) {
       throw DioException(
         requestOptions: RequestOptions(path: '/api/v1/auth/me'),
@@ -67,17 +72,27 @@ class _FakeSecurity implements SecurityService {
 }
 
 class _Harness {
-  _Harness({bool fail = false}) : repo = _FakeRepo(fail: fail) {
+  _Harness({bool fail = false, bool appleLinked = false})
+      : repo = _FakeRepo(fail: fail) {
     controller = SessionController(
       repository: repo,
       biometricAuthService: biometric,
       securityService: _FakeSecurity(),
       wipeLocalData: () async => wipeCalls++,
     );
-    controller.state = const SessionState(
+    controller.state = SessionState(
       initializing: false,
       authenticated: true,
       localUnlockRequired: false,
+      user: AuthUser(
+        id: 'u1',
+        email: 'a@b.com',
+        firstName: 'A',
+        lastName: 'B',
+        isActive: true,
+        isVerified: true,
+        appleLinked: appleLinked,
+      ),
     );
   }
 
@@ -88,6 +103,31 @@ class _Harness {
 }
 
 void main() {
+  group('AuthUserModel.appleLinked', () {
+    test('parses apple_linked and survives the offline cache round trip', () {
+      final model = AuthUserModel.fromJson(const {
+        'id': 'u1',
+        'email': 'a@b.com',
+        'first_name': 'A',
+        'last_name': 'B',
+        'is_active': true,
+        'is_verified': true,
+        'apple_linked': true,
+      });
+      expect(model.appleLinked, isTrue);
+      expect(
+        AuthUserModel.fromStorageJson(model.toStorageJson()).appleLinked,
+        isTrue,
+      );
+      expect(AuthUserModel.fromEntity(model).appleLinked, isTrue);
+    });
+
+    test('defaults to false for older servers and cached snapshots', () {
+      final model = AuthUserModel.fromJson(const {'id': 'u1', 'email': 'a@b.com'});
+      expect(model.appleLinked, isFalse);
+    });
+  });
+
   group('AppDatabase.deleteAllLocalData', () {
     test('erases every table but keeps the schema usable', () async {
       final database = db.AppDatabase.forTesting(NativeDatabase.memory());
@@ -145,7 +185,11 @@ void main() {
   });
 
   group('Settings screen', () {
-    Future<void> pumpSettings(WidgetTester tester, _Harness h) async {
+    Future<void> pumpSettings(
+      WidgetTester tester,
+      _Harness h, {
+      AppleReauthenticator? appleReauth,
+    }) async {
       tester.view.physicalSize = const Size(400, 3400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -171,6 +215,10 @@ void main() {
             sharedPreferencesProvider.overrideWithValue(prefs),
             databaseProvider.overrideWithValue(memDb),
             sessionControllerProvider.overrideWith((ref) => h.controller),
+            appleReauthenticatorProvider.overrideWithValue(
+              appleReauth ??
+                  () async => fail('Apple re-auth must not run for this user'),
+            ),
           ],
           child: MaterialApp.router(
             routerConfig: router,
@@ -246,6 +294,74 @@ void main() {
       expect(find.byKey(const Key('settings-delete-account')), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 8));
+    });
+
+    group('Sign in with Apple account', () {
+      Future<void> confirm(WidgetTester tester) async {
+        await tester
+            .tap(find.byKey(const Key('settings-delete-account-confirm')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+
+      testWidgets('re-confirms with Apple and sends the code', (tester) async {
+        final h = _Harness(appleLinked: true);
+        var reauthCalls = 0;
+        await pumpSettings(tester, h, appleReauth: () async {
+          reauthCalls++;
+          return 'fresh-apple-code';
+        });
+        await openDeleteDialog(tester);
+        expect(find.textContaining('confirm with Apple'), findsOneWidget);
+
+        await confirm(tester);
+
+        expect(reauthCalls, 1);
+        expect(h.repo.deleteCalls, 1);
+        expect(h.repo.lastAppleCode, 'fresh-apple-code');
+        expect(find.text('LOGIN PAGE'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 8));
+      });
+
+      testWidgets('backing out of Apple\'s sheet cancels deletion',
+          (tester) async {
+        final h = _Harness(appleLinked: true);
+        await pumpSettings(tester, h,
+            appleReauth: () async => throw const AppleReauthCancelled());
+        await openDeleteDialog(tester);
+        await confirm(tester);
+
+        expect(h.repo.deleteCalls, 0);
+        expect(find.text('LOGIN PAGE'), findsNothing);
+        expect(find.text("Couldn't confirm with Apple. Try again."),
+            findsNothing);
+      });
+
+      testWidgets('an Apple failure shows an error and keeps the account',
+          (tester) async {
+        final h = _Harness(appleLinked: true);
+        await pumpSettings(tester, h,
+            appleReauth: () async => throw Exception('apple failed'));
+        await openDeleteDialog(tester);
+        await confirm(tester);
+
+        expect(h.repo.deleteCalls, 0);
+        expect(find.text("Couldn't confirm with Apple. Try again."),
+            findsOneWidget);
+        await tester.pump(const Duration(seconds: 8));
+      });
+
+      testWidgets('where Apple sign-in is unavailable, deletes without a code',
+          (tester) async {
+        final h = _Harness(appleLinked: true);
+        await pumpSettings(tester, h, appleReauth: () async => null);
+        await openDeleteDialog(tester);
+        await confirm(tester);
+
+        expect(h.repo.deleteCalls, 1);
+        expect(h.repo.lastAppleCode, isNull);
+        await tester.pump(const Duration(seconds: 8));
+      });
     });
   });
 }

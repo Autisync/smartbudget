@@ -331,10 +331,17 @@ class AuthApiClient {
   /// Permanently deletes the signed-in account and all server-side data
   /// (App Store 5.1.1(v)). The literal "DELETE" confirmation is required by
   /// the API so an accidental empty request can never wipe an account.
-  Future<void> deleteAccount() async {
+  ///
+  /// [appleAuthorizationCode] is a fresh Sign in with Apple authorization
+  /// code; the server uses it to revoke the user's Apple tokens.
+  Future<void> deleteAccount({String? appleAuthorizationCode}) async {
     await _dio.delete<void>(
       '/api/v1/auth/me',
-      data: const {'confirmation': 'DELETE'},
+      data: <String, dynamic>{
+        'confirmation': 'DELETE',
+        if (appleAuthorizationCode != null)
+          'apple_authorization_code': appleAuthorizationCode,
+      },
     );
   }
 

@@ -251,5 +251,9 @@ def delete_me(
     if user is None:
         raise errors.unauthorized("Not authenticated")
     audit_ip = request.client.host if request.client else None
-    AuthService(db).delete_account(user=user, request_ip=audit_ip)
+    AuthService(db).delete_account(
+        user=user,
+        request_ip=audit_ip,
+        apple_authorization_code=payload.apple_authorization_code,
+    )
     return MessageResponse(message="Account deleted")

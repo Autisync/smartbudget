@@ -3487,4 +3487,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsDeleteAccountFailed => 'Impossible de supprimer votre compte pour le moment. Vérifiez votre connexion et réessayez.';
+
+  @override
+  String get settingsDeleteAccountAppleNote => 'Comme vous utilisez Se connecter avec Apple, il vous sera demandé de confirmer auprès d\'Apple. Cela retire aussi l\'accès de SmartSpend à votre identifiant Apple.';
+
+  @override
+  String get settingsDeleteAccountAppleFailed => 'Impossible de confirmer avec Apple. Réessayez.';
 }

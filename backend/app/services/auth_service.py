@@ -22,6 +22,11 @@ from app.models.finance import AuditLog
 from app.repositories.session_repository import SessionRepository
 from app.repositories.user_repository import UserRepository
 from app.schemas.auth import AuthResponse
+from app.services.apple_revocation import (
+    AppleAccountMismatchError,
+    AppleRevocationError,
+    AppleTokenRevoker,
+)
 from app.tasks.email import (
     send_duplicate_signup_alert_email_task,
     send_login_alert_email_task,
@@ -339,21 +344,64 @@ class AuthService:
             user, first_name=first_name, last_name=last_name
         )
 
-    def delete_account(self, *, user, request_ip: str | None = None) -> None:
+    def delete_account(
+        self,
+        *,
+        user,
+        request_ip: str | None = None,
+        apple_authorization_code: str | None = None,
+        apple_revoker: AppleTokenRevoker | None = None,
+    ) -> None:
         """App Store guideline 5.1.1(v) / Google Play account-deletion policy:
         permanently deletes the account and all of its data. Revokes every
         session first (belt-and-braces: the cascade removes them anyway), then
         deletes the user row in the same transaction as the audit entry. The
         audit row keeps only the now-meaningless user UUID — no email/name —
-        and its actor FK is nulled by ON DELETE SET NULL."""
+        and its actor FK is nulled by ON DELETE SET NULL.
+
+        For Sign in with Apple accounts, revokes the user's Apple tokens first
+        when the app supplies a fresh authorization code. A different Apple ID
+        aborts the deletion; an Apple-side failure is logged but never blocks
+        it — the user's right to delete their data comes first."""
         user_id = str(user.id)
+        apple_revoked = False
+        if user.apple_sub and apple_authorization_code:
+            revoker = apple_revoker or AppleTokenRevoker()
+            if revoker.is_configured():
+                try:
+                    revoker.revoke_with_authorization_code(
+                        authorization_code=apple_authorization_code,
+                        expected_sub=user.apple_sub,
+                    )
+                    apple_revoked = True
+                except AppleAccountMismatchError:
+                    raise errors.bad_request(
+                        "That Apple ID doesn't match this account. "
+                        "Confirm with the Apple ID you signed up with."
+                    )
+                except AppleRevocationError:
+                    logger.exception("Apple token revocation failed for user %s", user_id)
+            else:
+                logger.warning(
+                    "Apple token revocation skipped for user %s: APPLE_TEAM_ID/"
+                    "APPLE_KEY_ID/APPLE_PRIVATE_KEY not configured", user_id,
+                )
+        elif user.apple_sub:
+            logger.warning(
+                "Apple-linked user %s deleted without an authorization code; "
+                "Apple tokens not revoked", user_id,
+            )
+
         self.sessions.revoke_all_for_user(user_id)
         self._audit(
             action="auth.account_deleted",
             actor_user_id=None,
             resource_id=user_id,
             ip_address=request_ip,
-            metadata={"apple_linked": bool(user.apple_sub)},
+            metadata={
+                "apple_linked": bool(user.apple_sub),
+                "apple_token_revoked": apple_revoked,
+            },
         )
         self.users.delete(user)
         self.db.commit()

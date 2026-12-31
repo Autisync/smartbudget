@@ -9,6 +9,7 @@ class AuthUserModel extends AuthUser {
     required super.lastName,
     required super.isActive,
     required super.isVerified,
+    super.appleLinked,
   });
 
   factory AuthUserModel.fromJson(Map<String, dynamic> json) {
@@ -19,6 +20,7 @@ class AuthUserModel extends AuthUser {
       lastName: json['last_name'] as String? ?? '',
       isActive: json['is_active'] as bool? ?? false,
       isVerified: json['is_verified'] as bool? ?? false,
+      appleLinked: json['apple_linked'] as bool? ?? false,
     );
   }
 
@@ -31,6 +33,7 @@ class AuthUserModel extends AuthUser {
         'last_name': lastName,
         'is_active': isActive,
         'is_verified': isVerified,
+        'apple_linked': appleLinked,
       };
 
   factory AuthUserModel.fromStorageJson(Map<String, dynamic> json) =>
@@ -43,6 +46,7 @@ class AuthUserModel extends AuthUser {
         lastName: user.lastName,
         isActive: user.isActive,
         isVerified: user.isVerified,
+        appleLinked: user.appleLinked,
       );
 }
 
